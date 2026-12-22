@@ -7,6 +7,8 @@ In a deep stall the aircraft falls almost flat at about 60° angle of attack. Pu
 because the tail has no nose-down moment left to give. NASA studied this in a ground simulator in 1979 (TP-1538). This project rebuilds
 that study from the printed report and checks itself against the printed results.
 
+**Live page: https://harshjoshi7.github.io/f16-high-alpha/**
+
 ## What you can do on the page
 
 - Watch five flights: climb into a deep stall, recover with flaps and speed brake, recover by rocking the nose, a fast 360° roll, and a normal stall.
@@ -98,3 +100,7 @@ node tests/js/check_extremes.mjs
 - *U.S. Standard Atmosphere, 1976*, and WGS 84 Earth constants.
 - [JSBSim](https://github.com/JSBSim-Team/jsbsim) (LGPL) is run only as an outside check. None of its code or aircraft files are used here.
 - [three.js](https://threejs.org) r187 (MIT) draws the 3D view. Its licence is in `web/vendor/three/LICENSE`.
+
+## Licence
+
+MIT, see `LICENSE`. The NASA data are from public NASA reports, and three.js keeps its own MIT licence.
