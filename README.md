@@ -9,6 +9,8 @@ that study from the printed report and checks itself against the printed results
 
 **Live page: https://harshjoshi7.github.io/f16-high-alpha/**
 
+![The F-16 held in a deep stall at 58 degrees angle of attack with the stick fully forward, beside the pitching-moment chart and NASA's 1979 angle-of-attack curve](docs/deep-stall.jpg)
+
 ## What you can do on the page
 
 - Watch five flights: climb into a deep stall, recover with flaps and speed brake, recover by rocking the nose, a fast 360° roll, and a normal stall.
