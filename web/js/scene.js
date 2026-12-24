@@ -35,8 +35,10 @@ function loft(sections) {
 export class FlightScene {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    } catch { this.renderer = null; }                    // no WebGL: the page shows a note and keeps its figures
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x11171b);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.5, 6000);
@@ -160,11 +162,11 @@ export class FlightScene {
   resize() {
     const box = this.canvas.parentElement, w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
-    this.renderer.setSize(w, h, false);
+    this.renderer?.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (!this.moved) this.home(); else this.draw();
   }
 
-  draw() { this.renderer.render(this.scene, this.camera); }
+  draw() { this.renderer?.render(this.scene, this.camera); }
 }
