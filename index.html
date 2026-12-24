@@ -5,68 +5,76 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F-16 High Alpha</title>
 <meta name="description" content="Fly an early F-16 into a deep stall and try to get it out, using NASA's published wind-tunnel tables.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l1 5 6 6v1H9.6l1.9 3h-7l1.9-3H1v-1l6-6z' fill='%2314d6a4'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f6fafb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -34 106 52'%3E%3Cpath d='M50 1L30-4C24-10 14-11 8-6L-18-6L-36-27L-46-27L-38-5L-48-4V4L-30 6L-10 10H14L20 5L36 4Z' fill='%23d8242c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
 <header>
-  <h1>F-16 High Alpha</h1>
-  <p>How an early F-16 could get stuck in a deep stall, and how to get it out.</p>
-</header>
-<main>
-  <form id="controls" aria-label="Flight" onsubmit="return false">
-    <label class="row">Flight <select id="flight"></select></label>
-    <p class="hint" id="about"></p>
-    <div class="buttons"><button type="button" id="play">Pause</button><button type="button" id="restart">Restart</button>
-      <div class="seg" role="radiogroup" aria-label="Playback speed">
-        <label><input type="radio" name="speed" value="1" checked><span>1×</span></label><label><input type="radio" name="speed" value="2"><span>2×</span></label><label><input type="radio" name="speed" value="4"><span>4×</span></label>
-      </div>
+  <div>
+    <p id="site">F-16 High Alpha</p>
+    <h1 id="verdict" role="status">Loading the flight</h1>
+    <p id="now"></p>
+  </div>
+  <div class="buttons">
+    <button type="button" id="play" class="solid">Pause</button><button type="button" id="restart">Restart</button>
+    <div class="seg" role="radiogroup" aria-label="Playback speed">
+      <label><input type="radio" name="speed" value="1" checked><span>1×</span></label><label><input type="radio" name="speed" value="2"><span>2×</span></label><label><input type="radio" name="speed" value="4"><span>4×</span></label>
     </div>
-    <fieldset>
-      <legend>Aircraft (restarts the flight)</legend>
-      <div class="field"><span id="cgl">Centre of gravity</span>
-        <div class="seg" role="radiogroup" aria-labelledby="cgl"><label><input type="radio" name="xcg" value="0.35" checked><span>35%</span></label><label><input type="radio" name="xcg" value="0.375"><span>37.5%</span></label></div>
+  </div>
+</header>
+<div id="flights" role="radiogroup" aria-label="Flight"></div>
+<p id="about" class="hint"></p>
+<main>
+  <section id="paper" aria-label="Flight record">
+    <canvas id="strip" role="img" aria-label="Record of the flight: height, angle of attack and stick position against time"></canvas>
+    <div id="marker" role="slider" tabindex="0" aria-label="Moment shown" aria-valuemin="0"><i></i></div>
+  </section>
+  <section id="side" aria-label="The aircraft">
+    <div id="view"><canvas id="canvas" aria-label="3D view of the aircraft, seen from outside and moving with it. Drag to turn, scroll to zoom."></canvas><p id="no3d" role="status" hidden>This browser cannot show the 3D view (WebGL is off). The flight, the readings and the charts still work.</p>
+      <p class="key"><b class="going">Where it is going</b><b class="nose">Where the nose points</b></p>
+      <button type="button" id="home">Reset view</button></div>
+    <div class="fly">
+      <div id="pad" tabindex="0" role="group" aria-label="Control stick. Drag, or use the arrow keys. Down pulls the nose up. Q and E press the left and right pedal."><i id="knob"></i><b>push</b><b>pull</b></div>
+      <div>
+        <h2>Take the stick</h2>
+        <p class="hint">Drag it, or use W A S D, with Q and E for the pedals. You fly on from the moment shown.</p>
+        <div class="field"><label for="throttle">Throttle</label><output id="throttle_o"></output><input id="throttle" type="range" min="0" max="100" step="1"></div>
       </div>
-      <label class="check"><input type="checkbox" id="asym"> Small left-right asymmetry found in the wind tunnel</label>
-      <label class="row">Roll control <select id="system">
-        <option value="A">A: no roll-rate limiting</option><option value="B">B: roll rate limited at high angles</option><option value="C">C: limited only once rolling fast</option></select></label>
-    </fieldset>
-    <fieldset>
-      <legend>Fly it yourself</legend>
-      <div class="fly">
-        <div id="pad" tabindex="0" role="group" aria-label="Control stick. Drag, or use the arrow keys. Down pulls the nose up. Q and E press the left and right pedal."><i id="knob"></i><b>push</b><b>pull</b></div>
-        <p class="hint">Drag the stick, or use W A S D. Q and E are the pedals. Your first input takes over from the scripted pilot.</p>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="override"> Angle limiter off</label>
+        <label class="check"><input type="checkbox" id="brake"> Flaps and speed brake out</label>
       </div>
-      <div class="field"><label for="throttle">Throttle</label><output id="throttle_o"></output><input id="throttle" type="range" min="0" max="100" step="1"></div>
-      <label class="check"><input type="checkbox" id="override"> Angle limiter off: stick moves the tail directly</label>
-      <label class="check"><input type="checkbox" id="brake"> Flaps and speed brake out</label>
-    </fieldset>
-  </form>
-
-  <section id="stage" aria-label="The aircraft">
-    <p id="verdict" role="status">Loading…</p>
-    <div id="view"><canvas id="canvas" aria-label="3D view of the aircraft, seen from outside and moving with it. Drag to turn, scroll to zoom."></canvas><p id="no3d" role="status" hidden>This browser cannot show the 3D view (WebGL is off). The flight, the readings and the charts still work.</p></div>
-    <dl id="readouts"></dl>
-    <div id="viewbar">
-      <span class="key"><i style="background:#14d6a4"></i>Where it is going</span>
-      <span class="key"><i style="background:#f2a541"></i>Where the nose points</span>
-      <span class="key"><i style="background:#5d8fa8"></i>Path of the wings</span>
-      <button type="button" id="home">Reset view</button>
     </div>
   </section>
-
-  <aside aria-label="Results">
-    <h2>Why it gets stuck</h2>
-    <svg id="moment" viewBox="0 0 340 215" role="img" aria-label="Pitching moment against angle of attack for full nose-up and full nose-down tail"></svg>
-    <p class="hint">Above zero, the air pushes the nose up. Where even the full nose-down line is above zero, pushing the stick cannot lower the nose.</p>
-    <h2>Flight so far</h2>
-    <canvas id="history" role="img" aria-label="Time histories of angle of attack, nose and bank angle, roll and yaw rate, tail angle and height"></canvas>
-  </aside>
 </main>
+<div id="more">
+  <section aria-label="Pitching moment">
+    <h2>Why pushing the stick does nothing</h2>
+    <svg id="moment" role="img" aria-label="Pitching moment against angle of attack for full nose-up and full nose-down tail"></svg>
+    <p class="hint">Above zero, the air pushes the nose up. Where even the line for a stick held fully forward is above zero, the pilot cannot lower the nose.</p>
+  </section>
+  <section aria-label="Readings">
+    <h2>Readings at this moment</h2>
+    <dl id="readouts"></dl>
+  </section>
+  <form id="controls" aria-label="Aircraft" onsubmit="return false">
+    <h2>Change the aircraft</h2>
+    <p class="hint">Each change flies the whole flight again.</p>
+    <div class="row"><span id="cgl">Centre of gravity, % of wing chord</span>
+      <div class="seg" role="radiogroup" aria-labelledby="cgl"><label><input type="radio" name="xcg" value="0.35" checked><span>35</span></label><label><input type="radio" name="xcg" value="0.375"><span>37.5</span></label></div>
+    </div>
+    <label class="row">Roll control <select id="system">
+      <option value="A">A: no roll-rate limiting</option><option value="B">B: roll rate limited at high angles</option><option value="C">C: limited only once rolling fast</option></select></label>
+    <label class="check"><input type="checkbox" id="asym"> Small left-right asymmetry found in the wind tunnel</label>
+    <label class="check"><input type="checkbox" id="all"> Record nose, bank, rates and tail angle too</label>
+  </form>
+</div>
 <footer>
   <p>Aerodynamic data: NASA TP-1538 (Nguyen and others, 1979), a pre-production aircraft with early control laws, clean, below about Mach 0.6. Not a model of an F-16 in service, and not for training or flight. With the centre of gravity at 37.5% and no asymmetry, this model settles with the nose about 19° higher and the angle of attack 4° higher than NASA's plot.</p>
+  <p><a href="https://github.com/harshjoshi7/f16-high-alpha">Method, checks and source code</a></p>
 </footer>
 </body>
 </html>
