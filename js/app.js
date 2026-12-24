@@ -23,6 +23,7 @@ const READ = [['Angle of attack', o => num(o.alpha, 1) + '°'], ['Nose above hor
   ['Mach', o => num(o.mach, 2)], ['Height', o => Math.max(0, Math.round(o.h / 10) * 10).toLocaleString('en') + ' m'], ['Load factor', o => num(o.an, 1) + ' g'], ['Time', o => num(o.t, 1) + ' s']];
 
 const scene = new FlightScene($('canvas'));
+$('no3d').hidden = !!scene.renderer;
 $('readouts').innerHTML = READ.map(([n]) => `<div><dt>${n}</dt><dd></dd></div>`).join('');
 const cells = [...$('readouts').querySelectorAll('dd')];
 let traces, ac, pilot, o, steps, place, log, manual, running, over, highSince, locked, freed, shown = '', stick, keys = new Set(), dragging = false;
