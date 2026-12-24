@@ -20,7 +20,7 @@ rebuilds that simulation from the report and lets the user enter the deep stall,
 
 ## What the user sees
 
-A browser page with the aircraft in 3D, its path trailing behind it, and flight-condition arrows (velocity, nose direction).
+A browser page laid out like flight recorder paper: height, angle of attack and stick against time, with the time out of control in red. Beside it, the aircraft in 3D, its path trailing behind it, and flight-condition arrows (velocity, nose direction).
 
 - **Scenarios:** 1g stall, fast 360° roll, deep-stall entry from a steep climb, and recovery.
 - **Take over:** move the stick in the deep stall by keyboard, mouse or touch and try to rock the aircraft out.

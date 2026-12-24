@@ -9,12 +9,13 @@ that study from the printed report and checks itself against the printed results
 
 **Live page: https://harshjoshi7.github.io/f16-high-alpha/**
 
-![The F-16 held in a deep stall at 58 degrees angle of attack with the stick fully forward, beside the pitching-moment chart and NASA's 1979 angle-of-attack curve](docs/deep-stall.jpg)
+![The page as a flight recorder strip: the F-16 climbs, falls into a deep stall marked in red, and stays there with the stick fully forward. NASA's 1979 angle-of-attack curve runs in grey behind the red one](docs/deep-stall.jpg)
 
 ## What you can do on the page
 
+- Read each flight as a recorder strip, and drag the marker along it to see any moment.
 - Watch five flights: climb into a deep stall, recover with flaps and speed brake, recover by rocking the nose, a fast 360° roll, and a normal stall.
-- Take the stick at any time by mouse, touch or keyboard, and try to rock the aircraft out yourself.
+- Take the stick at any moment of a flight by mouse, touch or keyboard, and try to rock the aircraft out yourself.
 - Change the centre of gravity, the small asymmetry measured in the wind tunnel, the roll control law, the angle limiter, and the flaps and speed brake.
 - See why it is stuck: pitching moment against angle of attack, with the aircraft's present point.
 - Compare angle of attack with NASA's own plotted curve where one exists.
@@ -58,7 +59,7 @@ The JSBSim comparison checks the equations and the arithmetic. It says nothing a
 - **Motion** (`f16/motion.py`): a rigid aircraft over a rotating, slightly flattened Earth, 1976 standard atmosphere, engine gyroscopic effect. Steps of 0.01 s.
 - **Controls** (`f16/control.py`, `f16/sim.py`): the report's pitch, roll and yaw laws, actuator limits, engine thrust table and throttle lag.
 - **Pilots** (`f16/scenarios.py`): simple scripted stick movements for each flight.
-- **Page** (`web/`): the same model in JavaScript, drawn with three.js.
+- **Page** (`web/`): the same model in JavaScript, drawn with three.js. The typeface is Barlow Semi Condensed (SIL Open Font License, `web/fonts/`).
 
 ## Assumptions and choices to know about
 

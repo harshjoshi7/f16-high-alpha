@@ -36,16 +36,16 @@ export class FlightScene {
   constructor(canvas) {
     this.canvas = canvas;
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     } catch { this.renderer = null; }                    // no WebGL: the page shows a note and keeps its figures
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x11171b);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.5, 6000);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.minDistance = 14;
     this.controls.maxDistance = 1500;
     this.controls.enablePan = false;
+    canvas.style.touchAction = 'pan-y';                  // a finger moving up or down still scrolls the page
     this.controls.addEventListener('change', () => this.draw());
     this.controls.addEventListener('start', () => { this.moved = true; });
     this.scene.add(new THREE.HemisphereLight(0xeaf2f6, 0x56636b, 2.2));
@@ -60,7 +60,7 @@ export class FlightScene {
 
   buildAircraft() {
     const mat = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide, ...more });
-    const skin = mat(0xb9c4ca), moving = mat(0x7fa3b3), dark = mat(0x39444b), glass = mat(0x2b4a58, { roughness: 0.15 });
+    const skin = mat(0x8d9aa3), moving = mat(0x5f6f7a), dark = mat(0x25303a), glass = mat(0x16202a, { roughness: 0.15 });
     const g = this.aircraft = new THREE.Group(), add = (geo, m) => g.add(new THREE.Mesh(geo, m));
     this.surfaces = {};
     const hinge = (name, geo, point, axis) => {
@@ -99,30 +99,26 @@ export class FlightScene {
     const line = (pts, color) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color }));
     const ring = [];
     for (let i = 0; i <= 90; i++) ring.push(new THREE.Vector3(13 * Math.cos(i * 4 * RAD), 0, 13 * Math.sin(i * 4 * RAD)));
-    this.scene.add(line(ring, 0x40505a));                                   // level circle, one mark every 30 degrees
+    this.scene.add(line(ring, 0x8fbfcb));                                   // level circle, one mark every 30 degrees
     for (let i = 0; i < 12; i++) {
       const c = Math.cos(i * 30 * RAD), s = Math.sin(i * 30 * RAD), r = i ? 12.3 : 11;
-      this.scene.add(line([new THREE.Vector3(r * c, 0, r * s), new THREE.Vector3(13 * c, 0, 13 * s)], 0x5b6d78));
+      this.scene.add(line([new THREE.Vector3(r * c, 0, r * s), new THREE.Vector3(13 * c, 0, 13 * s)], 0x5a97a6));
     }
     const arrow = color => { const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 12, color, 1.1, 0.55); this.scene.add(a); return a; };
-    this.going = arrow(0x14d6a4);
-    this.nose = arrow(0xf2a541);
+    this.going = arrow(0x1c4bb0);
+    this.nose = arrow(0xc81e27);
     const geo = new THREE.BufferGeometry(), idx = [];
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 6), 3));
     for (let i = 0; i < TRAIL - 1; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
     geo.setIndex(idx);
-    this.ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x5d8fa8, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false }));
+    this.ribbon = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x8fbfcb, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
     this.ribbon.frustumCulled = false;
     this.scene.add(this.ribbon);
   }
 
-  clear() { this.trail = []; }
-
-  // place: metres travelled north, east and up since the start
-  mark(o, place) {
-    const q = this.attitude(o), tip = new THREE.Vector3(0, 0, 4.57).applyQuaternion(q);
-    this.trail.push([place, tip]);
-    if (this.trail.length > TRAIL) this.trail.shift();
+  // Path of the wing tips up to the moment shown. samples: [{ o, place }], place in metres north, up and east of the start
+  path(samples) {
+    this.trail = samples.slice(-TRAIL).map(({ o, place }) => [place, new THREE.Vector3(0, 0, 4.57).applyQuaternion(this.attitude(o))]);
   }
 
   attitude(o) { const [w, x, y, z] = o.quat; return new THREE.Quaternion(x, -z, y, w); }
@@ -152,7 +148,7 @@ export class FlightScene {
 
   home() {
     this.moved = false;
-    const d = Math.max(1, 1.25 / this.camera.aspect) * 46;
+    const d = Math.max(1, 1.25 / this.camera.aspect) * 40;
     this.controls.target.set(0, 0, 0);
     this.camera.position.set(-0.42 * d, 0.3 * d, 0.86 * d);
     this.controls.update();
