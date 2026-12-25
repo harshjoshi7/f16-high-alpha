@@ -13,7 +13,7 @@ that study from the printed report and checks itself against the printed results
 
 ## What you can do on the page
 
-- Read each flight as a recorder strip, and drag the marker along it to see any moment.
+- Scroll to fly the aircraft into the deep stall, and drag to look around it.
 - Watch five flights: climb into a deep stall, recover with flaps and speed brake, recover by rocking the nose, a fast 360° roll, and a normal stall.
 - Take the stick at any moment of a flight by mouse, touch or keyboard, and try to rock the aircraft out yourself.
 - Change the centre of gravity, the small asymmetry measured in the wind tunnel, the roll control law, the angle limiter, and the flaps and speed brake.

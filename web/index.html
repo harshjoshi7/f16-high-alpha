@@ -5,76 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>F-16 High Alpha</title>
 <meta name="description" content="Fly an early F-16 into a deep stall and try to get it out, using NASA's published wind-tunnel tables.">
-<meta name="theme-color" content="#f6fafb">
+<meta name="theme-color" content="#16264f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -34 106 52'%3E%3Cpath d='M50 1L30-4C24-10 14-11 8-6L-18-6L-36-27L-46-27L-38-5L-48-4V4L-30 6L-10 10H14L20 5L36 4Z' fill='%23d8242c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header>
-  <div>
-    <p id="site">F-16 High Alpha</p>
-    <h1 id="verdict" role="status">Loading the flight</h1>
-    <p id="now"></p>
-  </div>
-  <div class="buttons">
-    <button type="button" id="play" class="solid">Pause</button><button type="button" id="restart">Restart</button>
-    <div class="seg" role="radiogroup" aria-label="Playback speed">
-      <label><input type="radio" name="speed" value="1" checked><span>1×</span></label><label><input type="radio" name="speed" value="2"><span>2×</span></label><label><input type="radio" name="speed" value="4"><span>4×</span></label>
-    </div>
-  </div>
-</header>
-<div id="flights" role="radiogroup" aria-label="Flight"></div>
-<p id="about" class="hint"></p>
+<div id="stage"><canvas id="canvas" aria-label="3D view of the aircraft, seen from outside and moving with it. Drag to look from another side."></canvas></div>
+<b id="ang" aria-hidden="true"></b>
+<p id="no3d" role="status" hidden>This browser cannot show the 3D view because WebGL is off. The flights, readings and charts still work.</p>
 <main>
-  <section id="paper" aria-label="Flight record">
-    <canvas id="strip" role="img" aria-label="Record of the flight: height, angle of attack and stick position against time"></canvas>
-    <div id="marker" role="slider" tabindex="0" aria-label="Moment shown" aria-valuemin="0"><i></i></div>
-  </section>
-  <section id="side" aria-label="The aircraft">
-    <div id="view"><canvas id="canvas" aria-label="3D view of the aircraft, seen from outside and moving with it. Drag to turn, scroll to zoom."></canvas><p id="no3d" role="status" hidden>This browser cannot show the 3D view (WebGL is off). The flight, the readings and the charts still work.</p>
-      <p class="key"><b class="going">Where it is going</b><b class="nose">Where the nose points</b></p>
-      <button type="button" id="home">Reset view</button></div>
-    <div class="fly">
-      <div id="pad" tabindex="0" role="group" aria-label="Control stick. Drag, or use the arrow keys. Down pulls the nose up. Q and E press the left and right pedal."><i id="knob"></i><b>push</b><b>pull</b></div>
-      <div>
-        <h2>Take the stick</h2>
-        <p class="hint">Drag it, or use W A S D, with Q and E for the pedals. You fly on from the moment shown.</p>
-        <div class="field"><label for="throttle">Throttle</label><output id="throttle_o"></output><input id="throttle" type="range" min="0" max="100" step="1"></div>
-      </div>
-      <div class="checks">
-        <label class="check"><input type="checkbox" id="override"> Angle limiter off</label>
-        <label class="check"><input type="checkbox" id="brake"> Flaps and speed brake out</label>
-      </div>
-    </div>
-  </section>
-</main>
-<div id="more">
-  <section aria-label="Pitching moment">
-    <h2>Why pushing the stick does nothing</h2>
-    <svg id="moment" role="img" aria-label="Pitching moment against angle of attack for full nose-up and full nose-down tail"></svg>
-    <p class="hint">Above zero, the air pushes the nose up. Where even the line for a stick held fully forward is above zero, the pilot cannot lower the nose.</p>
-  </section>
-  <section aria-label="Readings">
-    <h2>Readings at this moment</h2>
-    <dl id="readouts"></dl>
-  </section>
-  <form id="controls" aria-label="Aircraft" onsubmit="return false">
-    <h2>Change the aircraft</h2>
-    <p class="hint">Each change flies the whole flight again.</p>
-    <div class="row"><span id="cgl">Centre of gravity, % of wing chord</span>
-      <div class="seg" role="radiogroup" aria-labelledby="cgl"><label><input type="radio" name="xcg" value="0.35" checked><span>35</span></label><label><input type="radio" name="xcg" value="0.375"><span>37.5</span></label></div>
-    </div>
-    <label class="row">Roll control <select id="system">
-      <option value="A">A: no roll-rate limiting</option><option value="B">B: roll rate limited at high angles</option><option value="C">C: limited only once rolling fast</option></select></label>
-    <label class="check"><input type="checkbox" id="asym"> Small left-right asymmetry found in the wind tunnel</label>
-    <label class="check"><input type="checkbox" id="all"> Record nose, bank, rates and tail angle too</label>
-  </form>
-</div>
-<footer>
+<section id="hero"><div class="pin">
+  <p id="site">F-16 High Alpha</p>
+  <div><h1 id="title">Stuck in mid-air</h1>
+  <p class="lead" id="intro" role="status">Loading the wind-tunnel data.</p></div>
+  <p id="hint">Scroll to fly it, drag to look around</p>
+</div></section>
+<section id="fall" aria-label="The flight into a deep stall"><div class="pin"><div id="caps"></div>
+  <div class="bar"><dl id="live"></dl><figure><svg id="trace" aria-hidden="true"></svg><figcaption><b>Angle of attack</b> <span>grey: NASA’s own curve, 1979</span></figcaption></figure></div>
+</div></section>
+<section id="why"><div class="pin"><div class="box">
+  <h2>Push all you like</h2>
+  <p class="lead">Here the aircraft turns freely about its centre of gravity. Lift the nose past 60° and let go, then push the stick fully forward.</p>
+  <div class="sl"><label for="lift">Hold the nose at<output id="lift_o"></output></label><input id="lift" type="range" min="-5" max="85" step="1" value="10"></div>
+  <div class="sl"><label for="tail">Stick<output id="tail_o"></output></label><input id="tail" type="range" min="-25" max="25" step="1" value="0"></div>
+  <p id="push" role="status"></p>
+  <svg id="moment" role="img" aria-label="Pitching moment against angle of attack for full nose-up and full nose-down tail"></svg>
+</div></div></section>
+<section id="out"><div class="pin">
+  <div><h2 id="outT">Two ways out</h2><p class="lead" id="about"></p></div>
+  <div class="deck">
+    <div id="flights" role="radiogroup" aria-label="Flight"></div>
+    <div id="said"><b id="verdict"></b><span id="now"></span></div>
+    <div id="line"><svg id="chart" aria-hidden="true"></svg><input id="seek" type="range" min="0" step="0.1" aria-label="Moment shown"></div>
+    <div class="row"><button type="button" id="play" class="solid">Play</button>
+      <div class="seg" role="radiogroup" aria-label="Playback speed"><label><input type="radio" name="speed" value="1"><span>1×</span></label><label><input type="radio" name="speed" value="2" checked><span>2×</span></label><label><input type="radio" name="speed" value="4"><span>4×</span></label></div>
+      <label class="pick">Chart <select id="what"></select></label>
+      <button type="button" id="take" class="plain">Take over from here</button></div>
+    <details><summary>Change the aircraft</summary><form id="controls" onsubmit="return false">
+      <div class="pick"><span id="cgl">Centre of gravity, % of wing chord</span><div class="seg" role="radiogroup" aria-labelledby="cgl"><label><input type="radio" name="xcg" value="0.35" checked><span>35</span></label><label><input type="radio" name="xcg" value="0.375"><span>37.5</span></label></div></div>
+      <label class="pick">Roll control <select id="system"><option value="A">A: no roll-rate limiting</option><option value="B">B: roll rate limited at high angles</option><option value="C">C: limited only once rolling fast</option></select></label>
+      <label class="check"><input type="checkbox" id="asym"> Small left-right asymmetry found in the wind tunnel</label></form></details>
+  </div>
+</div></section>
+<section id="fly"><div class="pin"><div>
+  <h2>Your turn</h2>
+  <p class="lead">Fly it from level flight, or start in the deep stall and try to get out.</p>
+  <p class="row"><button type="button" class="solid" id="level">Start level</button><button type="button" class="ghost" id="stuck">Start in the deep stall</button></p>
+</div></div></section>
+<section id="more"><div>
+  <h2>Readings at the moment shown</h2>
+  <dl id="readouts"></dl>
+  <h2>Where the numbers come from</h2>
   <p>Aerodynamic data: NASA TP-1538 (Nguyen and others, 1979), a pre-production aircraft with early control laws, clean, below about Mach 0.6. Not a model of an F-16 in service, and not for training or flight. With the centre of gravity at 37.5% and no asymmetry, this model settles with the nose about 19° higher and the angle of attack 4° higher than NASA's plot.</p>
+  <p>“Push all you like” uses the same pitching-moment tables, but the aircraft only turns about one axis at a steady 80 m/s at 8,000 m. The shape of the aircraft, the clouds and the air streaks are drawings.</p>
   <p><a href="https://github.com/harshjoshi7/f16-high-alpha">Method, checks and source code</a></p>
-</footer>
+</div></section>
+</main>
+<div id="pit" hidden>
+  <div id="head"><b id="mine" role="status"></b><span id="tip"></span></div>
+  <button type="button" id="close">Close</button>
+  <div id="pad" tabindex="0" role="group" aria-label="Control stick. Drag, or use the arrow keys. Down pulls the nose up. Q and E press the left and right pedal."><i id="knob"></i><b>push</b><b>pull</b></div>
+  <dl id="gauges"></dl>
+  <div id="levers"><div class="sl"><label for="throttle">Throttle<output id="throttle_o"></output></label><input id="throttle" type="range" min="0" max="100" step="1"></div>
+    <label class="check"><input type="checkbox" id="override"> Angle limiter off</label><label class="check"><input type="checkbox" id="brake"> Flaps and speed brake out</label>
+    <p id="keys">W A S D or the arrow keys move the stick, Q and E the pedals.</p></div>
+</div>
 </body>
 </html>
