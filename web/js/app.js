@@ -112,21 +112,23 @@ for (const e of [$('system'), $('asym'), ...document.querySelectorAll('[name=xcg
 const stick = { long: 0, lat: 0, pedal: 0 }, keys = new Set();
 let dragging = false, back = null;
 function takeOver(name, until, set = settings()) {
+  $('result').hidden = true; $('goOn').hidden = false; $('score').textContent = '';
   const f = new Flight(name, set); let s;
   mine = { f, tape: [] };
   for (let i = 0; i <= until && !f.over; i++) mine.tape.push(s = f.sample());
   s = mine.tape.at(-1); mine.now = s; running = false; source = '';
   $('throttle').value = Math.round(s.throttle * 100); $('brake').checked = s.out; $('override').checked = s.override;
   Object.assign(stick, { long: 0, lat: 0, pedal: 0 }); Object.assign(hand, { az: 0, el: 0 });
-  back = document.activeElement; document.body.classList.add('flying'); $('pit').hidden = false; $('pad').focus({ preventScroll: true });
+  if (!document.body.classList.contains('flying')) back = document.activeElement; document.body.classList.add('flying'); $('pit').hidden = false; $('pad').focus({ preventScroll: true });
 }
-function leave() { if (!mine) return; mine = null; source = ''; keys.clear(); document.body.classList.remove('flying'); $('pit').hidden = true; back?.focus?.({ preventScroll: true }); }
-$('level').onclick = () => takeOver('deep', 0); $('stuck').onclick = () => takeOver('deep', Math.round(56 / SAMPLE));
+function leave() { if (!mine) return; mine = null; source = ''; keys.clear(); document.body.classList.remove('flying'); $('pit').hidden = true; sit(false); back?.focus?.({ preventScroll: true }); }
+$('level').onclick = () => takeOver('deep', 0);
 $('take').onclick = () => { if (tape[at].o.h > 0) takeOver(checked('flight'), at); }; $('close').onclick = leave;
 function fromKeys() { const on = (...k) => +k.some(c => keys.has(c)); stick.long = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp'); stick.lat = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'); stick.pedal = on('KeyE') - on('KeyQ'); }
 addEventListener('keydown', e => {
   if (!mine) return;
   if (e.key === 'Escape') return leave();
+  if (e.code === 'KeyV' && scene.renderer && !e.ctrlKey && !e.metaKey && !e.altKey) return sit(!seat);
   if (e.ctrlKey || e.metaKey || e.altKey || !/^(Key[WASDQE]|Arrow\w+)$/.test(e.code) || e.code.startsWith('Arrow') && e.target === $('throttle')) return;
   e.preventDefault(); keys.add(e.code); fromKeys();
 });
@@ -137,6 +139,46 @@ pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); dragging = true; 
 $('throttle').oninput = () => { mine.f.ac.pilot.throttle = $('throttle').value / 100; };
 $('brake').onchange = () => { mine.f.ac.pilot.brake = $('brake').checked ? 60 : 0; };
 $('override').onchange = () => { mine.f.ac.override = $('override').checked; };
+
+// ---- the rescue: out of the deep stall and back to level flight, for as little height as possible ----
+const kept = v => { try { if (v !== undefined) localStorage.setItem('f16-rescue', v); return +localStorage.getItem('f16-rescue') || 0; } catch { return 0; } };
+const lost = h => `${(Math.round(h / 10) * 10).toLocaleString('en')} m`;
+function rescue(now) {
+  const r = mine.rescue, o = now.o; if (!r) return;
+  const height = r.h - o.h, seconds = o.t - r.t;
+  if (!r.done) {
+    if (now.freed !== null && !r.freed) r.freed = seconds;
+    r.level = now.freed !== null && !now.locked && o.alpha < 25 && o.vNed[2] < 5;                  // sinking no more than 5 m/s
+    if (r.level || o.h <= 0) {
+      r.done = true; const best = kept(), first = r.level && (!best || height < best); if (first) kept(Math.round(height));
+      $('resultHead').textContent = r.level ? `Saved, for ${lost(height)} of height` : 'You ran out of height';
+      $('resultText').textContent = r.level ? `The stall broke after ${num(r.freed)} seconds and you were level again after ${num(seconds)}. ${first ? 'That is your best rescue.' : `Your best is ${lost(best)}.`}` : 'Two things push the nose down: the flaps and speed brake together, or rocking the nose with the limiter off. After that, wait for speed before you pull.';
+      $('result').hidden = false; if (mine.f.over) $('goOn').hidden = true; $('retry').focus({ preventScroll: true });
+    }
+  }
+  say('score', r.done ? '' : `${num(seconds)} s, ${lost(Math.max(0, height))} lost${kept() ? `, best ${lost(kept())}` : ''}`);
+}
+function stuck() { takeOver('deep', Math.round(56 / SAMPLE)); mine.rescue = { t: mine.now.o.t, h: mine.now.o.h }; }
+$('stuck').onclick = $('retry').onclick = stuck;
+$('goOn').onclick = () => { $('result').hidden = true; mine.rescue = null; $('pad').focus({ preventScroll: true }); };
+
+// ---- the pilot's seat, with the head-up display ----
+let seat = false;
+function sit(on) { seat = on; $('seat').textContent = on ? 'Outside view' : 'Cockpit view'; $('pit').classList.toggle('inside', on); Object.assign(hand, { az: 0, el: 0, va: 0 }); if (!on) $('hud').innerHTML = ''; }
+$('seat').onclick = () => sit(!seat);
+function drawHud(o) {
+  const R = Math.min(0.35 * H, 0.44 * W), out = [], dir = (p, h) => new (scene.v.constructor)(Math.cos(p) * Math.cos(h), Math.sin(p), Math.cos(p) * Math.sin(h)), rad = Math.PI / 180;
+  const nose = new (scene.v.constructor)(1, 0, 0).applyQuaternion(scene.attitude(o)), head = Math.atan2(nose.z, nose.x), f = v => v.toFixed(1);
+  for (let p = -80; p <= 80; p += 10) for (const s of [-1, 1]) {                     // the pitch ladder lies on the real horizon
+    const a = scene.toScreen(dir(p * rad, head + s * 2.2 * rad / Math.cos(p * rad))), b = scene.toScreen(dir(p * rad, head + s * (p ? 7 : 14) * rad / Math.cos(p * rad)));
+    if (!a.ahead || !b.ahead || Math.hypot(a.x, a.y) > 1.6 * R) continue;
+    out.push(`<path d="M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}"${p < 0 ? ' stroke-dasharray="8 6"' : ''}/>`); if (p && s > 0) out.push(`<text x="${f(b.x + 6)}" y="${f(b.y + 5)}">${num(p)}</text>`);
+  }
+  const n = scene.toScreen(nose), v = scene.toScreen(scene.v.clone().normalize()), far = Math.hypot(v.x, v.y), off = !v.ahead || far > 0.92 * R, k = off ? 0.92 * R / (far || 1) : 1, x = v.x * k, y = v.y * k;
+  $('hud').setAttribute('viewBox', `${-W / 2} ${-H / 2} ${W} ${H}`);
+  $('hud').innerHTML = `<clipPath id="glass"><circle r="${f(R)}"/></clipPath><g clip-path="url(#glass)">${out.join('')}</g><path d="M${f(n.x - 22)} ${f(n.y)}h12l5 8 5-8 5 8 5-8h12"/><g transform="translate(${f(x)} ${f(y)})"${off ? ' stroke-dasharray="4 3"' : ''}><circle r="9"/><path d="M-9 0h-13M9 0h13M0-9v-9"/></g>`
+    + `<g class="big"><text x="${f(-R)}" y="6">${num(o.V)}</text><text x="${f(-R)}" y="26" class="unit">m/s</text><text x="${f(R)}" y="6" text-anchor="end">${metres(o.h)}</text><text x="${f(R)}" y="26" class="unit" text-anchor="end">m</text><text x="${f(-R * 0.86)}" y="${f(R * 0.62)}">${num(o.alpha)}°</text><text x="${f(-R * 0.86)}" y="${f(R * 0.62 + 20)}" class="unit">angle of attack</text><text x="${f(R * 0.86)}" y="${f(R * 0.62)}" text-anchor="end">${num(o.an, 1)}</text><text x="${f(R * 0.86)}" y="${f(R * 0.62 + 20)}" class="unit" text-anchor="end">g</text></g>`;
+}
 
 // ---- the scroll: where the camera stands along the page ----
 const CAPS = [
@@ -190,7 +232,7 @@ function frame(now) {
     from = 'mine'; owed += dt / SAMPLE;
     for (; owed >= 1; owed--) if (!mine.f.over) { mine.tape.push(mine.now = mine.f.sample(stick)); if (mine.tape.length > 900) mine.tape.splice(0, 300); }
     list = mine.tape; index = list.length - 1; s = index && !mine.f.over ? blend(list[index - 1], list[index], owed) : mine.now;
-    const [h, m] = verdict(mine.now); say('mine', h); say('tip', m); showGauges(mine.now.o);
+    const [h, m] = verdict(mine.now); say('mine', h); say('tip', m); showGauges(mine.now.o); rescue(mine.now);
     $('knob').style.transform = `translate(${clamp(mine.now.lat / SIDE, -1, 1) * 48}px, ${clamp(mine.now.long / (mine.now.long > 0 ? PULL : FORWARD), -1, 1) * 48}px)`; $('throttle_o').value = `${$('throttle').value}%`;
   } else if (pos > spot.fly[0] - 0.4 * H) { from = 'level'; s = deep[0]; }
   else if (pos > spot.out[0] - 0.4 * H) {
@@ -209,11 +251,12 @@ function frame(now) {
   caps.forEach((e, i) => { const t = pos < spot.fall[0] ? -9 : timeAt(pos) + (pos > yAt(90) ? (pos - yAt(90)) / H * 30 : 0), a = CAPS[i][0], b = CAPS[i + 1]?.[0] ?? 112; e.style.opacity = i === 0 && t < 0 ? clamp((pos - spot.fall[0] + 0.1 * H) / (0.1 * H)) : clamp(Math.min((t - a) / 1.6 + (i ? 0 : 1), (b - t) / 1.6)); });
   showRead((from === 'pivot' ? deep[0] : from === 'out' ? tape[at] : s).o);
   if (!scene.renderer) return;
-  const v = mine ? { az: wide ? 150 : 150, el: 12, dist: 40, ox: 0, oy: wide ? 0.12 : 0.1, marks: s.o.alpha > 12 ? clamp((s.o.alpha - 12) / 10) : 0, air: 1 } : viewAt(pos);
+  const v = mine && seat ? { pilot: true, az: 0, el: -4, marks: 0, air: 1 } : mine ? { az: wide ? 150 : 150, el: 12, dist: 40, ox: 0, oy: wide ? 0.12 : 0.1, marks: s.o.alpha > 12 ? clamp((s.o.alpha - 12) / 10) : 0, air: 1 } : viewAt(pos);
   v.az += hand.az; v.el = clamp(v.el + hand.el, -75, 75);
   if (!mine && pos > spot.more[0] + 4) return;                                             // the white section covers the picture
   scene.path(list && since > 0.9 ? list.filter((_, i) => i <= index && i > index - 400 && (index - i) % 2 === 0) : []);
-  scene.show(s.o, s.place, v, calm ? 0 : dt);
+  if (v.pilot) v.az = clamp(hand.az, -140, 140);
+  scene.show(s.o, s.place, v, calm ? 0 : dt); if (v.pilot) drawHud(s.o);
   const g = $('ang'); g.style.opacity = v.marks > 0.05 && s.o.alpha > 8 ? v.marks : 0;
   if (v.marks > 0.05) { const [x, y] = scene.label(); g.textContent = `${num(s.o.alpha)}°`; g.style.transform = `translate(${clamp(x + 6, 8, W - 70).toFixed(1)}px, ${(y - 18).toFixed(1)}px)`; }
 }

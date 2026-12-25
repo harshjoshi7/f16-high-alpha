@@ -64,13 +64,15 @@
 </div></section>
 </main>
 <div id="pit" hidden>
-  <div id="head"><b id="mine" role="status"></b><span id="tip"></span></div>
-  <button type="button" id="close">Close</button>
+  <svg id="hud" aria-hidden="true"></svg>
+  <div id="head"><b id="mine" role="status"></b><span id="tip"></span><span id="score"></span></div>
+  <div id="tools"><button type="button" id="seat">Cockpit view</button><button type="button" id="close">Close</button></div>
+  <div id="result" hidden role="status"><h2 id="resultHead"></h2><p id="resultText"></p><button type="button" id="retry">Try again</button><button type="button" id="goOn">Keep flying</button></div>
   <div id="pad" tabindex="0" role="group" aria-label="Control stick. Drag, or use the arrow keys. Down pulls the nose up. Q and E press the left and right pedal."><i id="knob"></i><b>push</b><b>pull</b></div>
   <dl id="gauges"></dl>
   <div id="levers"><div class="sl"><label for="throttle">Throttle<output id="throttle_o"></output></label><input id="throttle" type="range" min="0" max="100" step="1"></div>
     <label class="check"><input type="checkbox" id="override"> Angle limiter off</label><label class="check"><input type="checkbox" id="brake"> Flaps and speed brake out</label>
-    <p id="keys">W A S D or the arrow keys move the stick, Q and E the pedals.</p></div>
+    <p id="keys">W A S D or the arrow keys move the stick, Q and E the pedals. V changes the view.</p></div>
 </div>
 </body>
 </html>

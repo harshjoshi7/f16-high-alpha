@@ -16,6 +16,8 @@ that study from the printed report and checks itself against the printed results
 - Scroll to fly the aircraft into the deep stall, and drag to look around it.
 - Watch five flights: climb into a deep stall, recover with flaps and speed brake, recover by rocking the nose, a fast 360° roll, and a normal stall.
 - Take the stick at any moment of a flight by mouse, touch or keyboard, and try to rock the aircraft out yourself.
+- Rescue the aircraft: it starts in the deep stall, and your score is the height you lose until it flies level again.
+- Sit in the cockpit, with a head-up display whose pitch lines lie on the real horizon.
 - Change the centre of gravity, the small asymmetry measured in the wind tunnel, the roll control law, the angle limiter, and the flaps and speed brake.
 - See why it is stuck: pitching moment against angle of attack, with the aircraft's present point.
 - Compare angle of attack with NASA's own plotted curve where one exists.

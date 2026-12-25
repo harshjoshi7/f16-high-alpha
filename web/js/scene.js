@@ -115,7 +115,8 @@ export class FlightScene {
       [0, 1.05, -0.75, 0.7], [-2.5, 1.0, -0.7, 0.62], [-4.6, 0.7, -0.6, 0.6], [-5.4, 0.56, -0.54, 0.56]]), skin);
     add(loft([[4.1, 0.62, -1.35, -0.5], [3.2, 0.66, -1.42, -0.4], [1, 0.8, -1.3, -0.3], [-1.6, 0.8, -0.8, 0]]), skin);        // intake duct
     add(loft([[4.12, 0.55, -1.27, -0.6], [4.11, 0.01, -0.94, -0.93]]), dark);
-    add(loft([[6.3, 0.02, 0.38, 0.4], [5.7, 0.34, 0.3, 0.86], [4.9, 0.42, 0.3, 1.08], [3.9, 0.4, 0.3, 1.04], [2.6, 0.12, 0.4, 0.78]]), glass);
+    const canopy = this.canopy = new THREE.Mesh(loft([[6.3, 0.02, 0.38, 0.4], [5.7, 0.34, 0.3, 0.86], [4.9, 0.42, 0.3, 1.08], [3.9, 0.4, 0.3, 1.04], [2.6, 0.12, 0.4, 0.78]]), glass); g.add(canopy);
+    this.buildCockpit(mat);
     add(loft([[-5.3, 0.56, -0.54, 0.56], [-6.2, 0.42, -0.4, 0.42], [-6.1, 0.01, 0, 0.02]]), dark);                           // nozzle
     const k = Math.tan(40 * RAD), le = y => 3 - k * y;
     for (const s of [1, -1]) {
@@ -144,6 +145,24 @@ export class FlightScene {
     g.traverse(m => { if (m.isMesh && m !== glow) m.castShadow = m.receiveShadow = true; });
     this.scene.add(g);
   }
+
+  // what the pilot sees of the aircraft: the edge of the panel, the glass plate of the head-up display and the rails at the sides
+  buildCockpit(mat) {
+    const c = this.cockpit = new THREE.Group(), dark = mat(0x14171c, { roughness: 0.9, metalness: 0 }), edge = mat(0x3a4048, { roughness: 0.5, metalness: 0.4 });
+    const add = (geo, m, x = 0, y = 0, z = 0) => { const b = new THREE.Mesh(geo, m); b.position.set(x, y, z); c.add(b); return b; };
+    add(loft([[5.95, 0.10, 0.44, 0.50], [5.7, 0.24, 0.40, 0.57], [5.3, 0.33, 0.36, 0.665], [5.02, 0.35, 0.34, 0.675], [5.0, 0.33, 0.36, 0.655], [4.99, 0.01, 0.5, 0.51]]), dark);
+    add(new THREE.BoxGeometry(0.2, 0.07, 0.16), edge, 5.08, 0.675);
+    const glass = add(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0x9effc0, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }), 5.12, 0.865); glass.rotation.set(0, -Math.PI / 2, 0);
+    for (const s of [1, -1]) {
+      add(new THREE.BoxGeometry(0.02, 0.32, 0.012), edge, 5.12, 0.86, s * 0.155);
+      add(plate([[5.75, 0.30], [5.2, 0.37], [4.2, 0.43], [3.0, 0.42], [3.0, 0.5], [4.2, 0.52], [5.2, 0.46], [5.75, 0.36]].map(([x, z]) => [x, s * z]), 0.07), dark, 0, 0.62);
+    }
+    add(new THREE.BoxGeometry(0.02, 0.012, 0.322), edge, 5.12, 1.02);
+    c.visible = false; this.aircraft.add(c);
+  }
+
+  // where a direction (north, up, east) lies on the screen, in pixels from the middle; null behind the camera
+  toScreen(d) { const p = d.clone().applyQuaternion(this.camera.quaternion.clone().invert()), f = this.H / 2 / Math.tan(this.camera.fov * RAD / 2); return { x: f * p.x / Math.max(1e-3, Math.abs(p.z)), y: -f * p.y / Math.max(1e-3, Math.abs(p.z)), ahead: p.z < -0.02 }; }
 
   buildMarks() {
     const strip = (color, opacity, n) => { const geo = new THREE.BufferGeometry(), idx = []; geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 8), 4));
@@ -204,10 +223,17 @@ export class FlightScene {
       ap.setXYZ(2 * i, x, y, z); ap.setXYZ(2 * i + 1, x - way.x * len, y - way.y * len, z - way.z * len); ac.setXYZW(2 * i, 1, 1, 1, a); ac.setXYZW(2 * i + 1, 1, 1, 1, 0);
     });
     ap.needsUpdate = ac.needsUpdate = true;
-    // camera
+    // camera: in the pilot's seat, or outside
+    this.cockpit.visible = !!view.pilot; this.canopy.visible = !view.pilot; this.camera.fov = view.pilot ? 62 : 32; this.camera.near = view.pilot ? 0.08 : 0.5;
+    if (view.pilot) {
+      this.camera.position.set(4.35, 0.88, 0).applyQuaternion(q); this.camera.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(view.el * RAD, -Math.PI / 2 - view.az * RAD, 0, 'YXZ')));
+      this.camera.clearViewOffset();
+    } else {
     const a = view.az * RAD, e = view.el * RAD, d = view.dist * Math.max(1, 1.15 / this.camera.aspect);
     this.camera.position.set(Math.cos(a) * Math.cos(e) * d, Math.sin(e) * d, Math.sin(a) * Math.cos(e) * d); this.camera.up.set(0, 1, 0); this.camera.lookAt(0, 0, 0);
     this.camera.setViewOffset(this.W, this.H, -view.ox * this.W / 2, view.oy * this.H / 2, this.W, this.H);
+    }
+    this.camera.updateProjectionMatrix();
     this.sky.uniforms.at.value.set(place[0] - this.drift.x * 6, Math.max(DECK + 60, o.h) + this.camera.position.y, place[2] - this.drift.z * 6);
     this.camera.updateMatrixWorld(); this.renderer?.render(this.scene, this.camera);
   }
