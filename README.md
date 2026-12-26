@@ -9,7 +9,7 @@ that study from the printed report and checks itself against the printed results
 
 **Live page: https://harshjoshi7.github.io/f16-high-alpha/**
 
-![The page as a flight recorder strip: the F-16 climbs, falls into a deep stall marked in red, and stays there with the stick fully forward. NASA's 1979 angle-of-attack curve runs in grey behind the red one](docs/deep-stall.jpg)
+![The F-16 in the deep stall above evening clouds: the nose is level, the air comes from 56 degrees below, and the chart compares the angle of attack with NASA's 1979 curve](docs/deep-stall.jpg)
 
 ## What you can do on the page
 
